@@ -120,9 +120,7 @@ Una vez que el servidor web esté activo:
 
 1. Abre tu navegador e ingresa a `http://localhost/nft-control/` (o mediante la IP local desde cualquier dispositivo conectado a la misma red, por ejemplo: `http://192.168.1.100/nft-control/`).
 2. Inicia sesión utilizando las credenciales preconfiguradas en el backup de la base de datos. Los usuarios disponibles son:
-   * **Administrador:** Usuario: `adminnft` (o `adminnftcontrol`)
-   * **Operador:** Usuario: `operador@nftcontrol.local`
-   *(Usa la contraseña correspondiente que estableciste durante el desarrollo del proyecto).*
+   * **Administrador:** Usuario: `adminnft` Contraceña: `admin123`
 3. Desde el **Dashboard** podrás visualizar el historial de lecturas, atender alertas pasadas, y controlar bidireccionalmente el sistema si el hardware está conectado.
 
 ## Tolerancia a Fallos (Modo Offline)

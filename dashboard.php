@@ -215,6 +215,16 @@ require_once __DIR__ . '/api/middleware/auth.php';
 <script>
 const API_OBTENER = 'api/obtener_telemetria.php';
 const API_CONTROL = 'api/control_dispositivo.php';
+
+// fetch con control de sesión: si la API responde 401 (sesión expirada), vuelve al login
+async function apiFetch(url, options) {
+    const res = await fetch(url, options);
+    if (res.status === 401) {
+        window.location.href = 'index.php?error=acceso_denegado';
+        throw new Error('Sesión expirada');
+    }
+    return res;
+}
 let chartFlujoInst, chartQuimicoInst;
 let ultimoIdProcesado = 0;
 //login
@@ -333,7 +343,7 @@ function actualizarKPIs(u) {
 async function enviarComando(payload) {
     try {
         document.getElementById('txtEstadoComando').innerText = 'Enviando comando a API...';
-        const res = await fetch(API_CONTROL, {
+        const res = await apiFetch(API_CONTROL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
@@ -368,7 +378,7 @@ function ejecutarParadaEmergencia() {
 // 4. Carga Inicial y Polling Híbrido
 async function cargarEstadoInicial() {
     try {
-        const res = await fetch(API_OBTENER);
+        const res = await apiFetch(API_OBTENER);
         const data = await res.json();
 
         if (data.status === 'exito' && data.historico) {
@@ -436,7 +446,7 @@ function actualizarAlertas(alertas) {
 
 async function bucleMonitoreo() {
     try {
-        const res = await fetch(API_OBTENER);
+        const res = await apiFetch(API_OBTENER);
         const data = await res.json();
 
         if (data.status === 'exito' && data.ultima_lectura) {

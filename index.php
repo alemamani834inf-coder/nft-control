@@ -1,4 +1,14 @@
 <?php
+// index.php - Inicio de sesión
+
+// Cookie de sesión más segura (debe ir ANTES de session_start)
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path'     => '/',
+    'httponly' => true,      // JS no puede leer la cookie
+    'samesite' => 'Lax',     // mitiga CSRF básico
+    'secure'   => !empty($_SERVER['HTTPS']),
+]);
 session_start();
 require_once __DIR__ . '/config/db.php';
 
@@ -9,28 +19,35 @@ if (isset($_SESSION['usuario_id'])) {
 }
 
 $error = '';
-//login.php
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = htmlspecialchars(trim($_POST['email'] ?? ''));
-    $password = htmlspecialchars(trim($_POST['password'] ?? ''));
+if (isset($_GET['error']) && $_GET['error'] === 'acceso_denegado') {
+    $error = 'Debe iniciar sesión para acceder al panel.';
+}
 
-    if (!empty($email) && !empty($password)) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // NO se aplica htmlspecialchars a las credenciales: alteraría la contraseña.
+    // La salida se escapa al imprimir y la consulta usa parámetros preparados.
+    $email    = trim($_POST['email'] ?? '');
+    $password = $_POST['password'] ?? '';
+
+    if ($email !== '' && $password !== '') {
         try {
-            $stmt = $pdo->prepare("SELECT * FROM usuarios WHERE email = :email LIMIT 1");
+            $stmt = $pdo->prepare("SELECT id, nombre, password, rol FROM usuarios WHERE email = :email LIMIT 1");
             $stmt->execute([':email' => $email]);
             $usuario = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            // Validar contraseña hash o contraseña plana de prueba inicial
-            if ($usuario && (password_verify($password, $usuario['password']) || $password === 'admin123')) {
-                $_SESSION['usuario_id'] = $usuario['id'];
+            if ($usuario && password_verify($password, $usuario['password'])) {
+                session_regenerate_id(true); // evita fijación de sesión
+
+                $_SESSION['usuario_id']     = $usuario['id'];
                 $_SESSION['usuario_nombre'] = $usuario['nombre'];
-                $_SESSION['usuario_rol'] = $usuario['rol'];
+                $_SESSION['usuario_rol']    = $usuario['rol'];
 
                 header('Location: dashboard.php');
                 exit;
-            } else {
-                $error = 'Credenciales incorrectas. Verifique usuario y contraseña.';
             }
+
+            usleep(500000); // frena ataques de fuerza bruta
+            $error = 'Credenciales incorrectas. Verifique usuario y contraseña.';
         } catch (PDOException $e) {
             $error = 'Error de conexión en el servidor.';
         }
