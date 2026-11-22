@@ -23,7 +23,7 @@ const char* WIFI_PASSWORD      = "TU_CONTRASENA_WIFI";
 const char* API_URL            = "http://192.168.1.100/nft-control/api/telemetria.php";
 const char* CODIGO_DISPOSITIVO = "ESP32_NFT_01";
 
-// ASIGNACION DE PINES (GPIO)
+// ASIGNACION DE PINES (GPIO)n
 const int PIN_RELE_BOMBA      = 26; // Control de bomba de agua 12V DC
 const int PIN_RELE_VALVULA_1  = 27; // Electrovalvula 1
 const int PIN_SENSOR_FLUJO    = 34; // Entrada de pulsos sensor de caudal (YF-S201)
