@@ -1,18 +1,14 @@
 <?php
-// index.php - Inicio de sesión
-
-// Cookie de sesión más segura (debe ir ANTES de session_start)
 session_set_cookie_params([
     'lifetime' => 0,
     'path'     => '/',
-    'httponly' => true,      // JS no puede leer la cookie
-    'samesite' => 'Lax',     // mitiga CSRF básico
+    'httponly' => true,      
+    'samesite' => 'Lax',    
     'secure'   => !empty($_SERVER['HTTPS']),
 ]);
 session_start();
 require_once __DIR__ . '/config/db.php';
 
-// Si ya tiene sesión activa, redirigir al Dashboard
 if (isset($_SESSION['usuario_id'])) {
     header('Location: dashboard.php');
     exit;
@@ -24,18 +20,19 @@ if (isset($_GET['error']) && $_GET['error'] === 'acceso_denegado') {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // NO se aplica htmlspecialchars a las credenciales: alteraría la contraseña.
-    // La salida se escapa al imprimir y la consulta usa parámetros preparados.
     $email    = trim($_POST['email'] ?? '');
     $password = $_POST['password'] ?? '';
 
     if ($email !== '' && $password !== '') {
         try {
-            $stmt = $pdo->prepare("SELECT id, nombre, password, rol FROM usuarios WHERE email = :email LIMIT 1");
+            $stmt = $pdo->prepare("SELECT id, nombre, password, rol, activo FROM usuarios WHERE email = :email LIMIT 1");
             $stmt->execute([':email' => $email]);
             $usuario = $stmt->fetch(PDO::FETCH_ASSOC);
+            $claveOk = $usuario && password_verify($password, $usuario['password']);
 
-            if ($usuario && password_verify($password, $usuario['password'])) {
+            if ($claveOk && !(int)$usuario['activo']) {
+                $error = 'Su usuario está desactivado. Contacte al administrador.';
+            } elseif ($claveOk) {
                 session_regenerate_id(true); // evita fijación de sesión
 
                 $_SESSION['usuario_id']     = $usuario['id'];
@@ -44,10 +41,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 header('Location: dashboard.php');
                 exit;
+            } else {
+                usleep(500000); // frena ataques de fuerza bruta
+                $error = 'Credenciales incorrectas. Verifique usuario y contraseña.';
             }
-
-            usleep(500000); // frena ataques de fuerza bruta
-            $error = 'Credenciales incorrectas. Verifique usuario y contraseña.';
         } catch (PDOException $e) {
             $error = 'Error de conexión en el servidor.';
         }

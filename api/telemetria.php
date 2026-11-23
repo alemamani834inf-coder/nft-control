@@ -1,7 +1,4 @@
 <?php
-// api/telemetria.php
-
-// 1. Limpieza total de búfer y supresión de contenido HTML
 ob_start();
 error_reporting(0);
 ini_set('display_errors', 0);
@@ -20,6 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/helpers/validator.php';
 require_once __DIR__ . '/services/alert_service.php';
+require_once __DIR__ . '/helpers/dispositivo.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     ob_clean();
@@ -53,10 +51,8 @@ try {
 
     $dispositivoId = $dispositivo['id'];
 
-    // Actualizar último ping
     $pdo->prepare("UPDATE dispositivos SET ultimo_ping = NOW() WHERE id = ?")->execute([$dispositivoId]);
 
-    // Insertar telemetría completa
     $sqlInsert = "INSERT INTO telemetria (
                     dispositivo_id, flujo_agua_lpm, estado_bomba, nivel_deposito,
                     ph_agua, temp_agua_c, temp_ambiente_c, humedad_ambiente_pct,
@@ -83,13 +79,9 @@ try {
     $alertService = new AlertService($pdo);
     $alertas = $alertService->evaluarYRegistrar($dispositivoId, $inputData);
 
-    // Cargar comandos/estado de control activo
-    $archivoEstado = __DIR__ . '/estado_control.json';
-    $comandosActivos = file_exists($archivoEstado) 
-        ? json_decode(file_get_contents($archivoEstado), true) 
-        : ['estado_bomba' => 1, 'modo_operativo' => 'AUTOMATICO'];
+    // Comandos guardados para este dispositivo (bomba, modo, emergencia)
+    $comandosActivos = leerComandos($pdo, (int)$dispositivoId);
 
-    // Vaciamos el búfer antes de imprimir la respuesta final
     ob_clean();
 
     http_response_code(201);
@@ -98,7 +90,7 @@ try {
         'mensaje'         => 'Lectura registrada correctamente.',
         'id'              => $telemetriaId,
         'alertas_creadas' => $alertas,
-        'comandos'        => $comandosActivos // Se envía al simulador
+        'comandos'        => $comandosActivos 
     ]);
 
 } catch (PDOException $e) {
