@@ -44,7 +44,7 @@ function pintar() {
             <td class="${activo ? '' : 'est-off'}">${activo ? 'Activo' : 'Desactivado'}</td>
             <td>${esc(fecha(u.creado_en))}</td>
             <td class="acciones">
-                <button class="btn chico" data-accion="clave" data-id="${u.id}">Cambiar contraseña</button>
+                <!-- <button class="btn chico" data-accion="clave" data-id="${u.id}">Cambiar contraseña</button> -->
                 <button class="btn chico ${activo ? 'peligro' : ''}" data-accion="estado" data-id="${u.id}" ${soyYo ? 'disabled title="No puede desactivar su propio usuario"' : ''}>${activo ? 'Desactivar' : 'Activar'}</button>
             </td></tr>`;
     }).join('');
@@ -52,7 +52,6 @@ function pintar() {
         '<thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Estado</th><th>Creado</th><th></th></tr></thead><tbody>' + filas + '</tbody>';
 }
 
-/* ---------- Acciones de la lista (cambiar contraseña / activar o desactivar) ---------- */
 $('tablaUsuarios').addEventListener('click', async e => {
     const b = e.target.closest('button[data-accion]');
     if (!b) return;
